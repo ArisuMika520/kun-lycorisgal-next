@@ -51,9 +51,11 @@ export const ResourceDownloadCard = ({ resource }: Props) => {
 
       {resource.content.split(',').map((link) => (
         <div key={Math.random()} className="space-y-2">
+          {/* 网盘分享链接常是无断点的长哈希串，break-all 允许任意位置折行，避免撑出卡片 */}
           <KunExternalLink
             onPress={handleClickDownload}
             underline="always"
+            className="break-all"
             link={link}
           >
             {link}
