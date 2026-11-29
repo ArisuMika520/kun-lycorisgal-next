@@ -41,7 +41,7 @@
 | 字段 | 约束 |
 | --- | --- |
 | `unique_id` | 8 位十六进制（`crypto.randomBytes(4)`），**唯一**，同时是详情页 URL `/<unique_id>` |
-| `vndb_id` | 可空。写入前经 `utils/vndbId.ts` 规范化为 `v<数字>`；创建时按大小写不敏感检查重复，但数据库层不唯一 |
+| `vndb_id` | 可空，**允许重复**（数据库与应用层都不唯一）。写入前经 `utils/vndbId.ts` 规范化为 `v<数字>`；同 ID 条目只在发布表单里提醒，见 [galgame.md](./galgame.md#vndb-id-重复提醒) |
 | `dlsite_id` | 可空，非唯一（`20260320_relax_patch_external_id_unique`）。用于 DL 分销购买链接 |
 | `banner` | 封面 URL，指向图床 `.../patch/<id>/banner/banner.avif` |
 | `introduction` | Markdown 原文，最长 100007 字符。约定的 `## 游戏截图`、`## 相关链接` 小节会被详情页结构化解析，见 [galgame.md](./galgame.md#详情页) |

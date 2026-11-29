@@ -50,7 +50,7 @@ pnpm dev:webpack         # Webpack，排查 Turbopack 兼容问题时使用
 # 验证
 pnpm typecheck                              # 类型检查，当前可通过；构建不会拦截类型错误
 pnpm lint --file <path> [--file <path>]     # 只检查改动文件；全仓 pnpm lint 有存量格式错误
-pnpm exec tsx --test tests/identify/*.test.ts   # node:test 单元测试，不需要数据库
+pnpm exec tsx --test tests/*/*.test.ts          # node:test 单元测试，不需要数据库
 
 # Prisma
 pnpm prisma:generate     # 重新生成客户端

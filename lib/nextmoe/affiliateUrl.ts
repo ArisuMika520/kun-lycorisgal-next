@@ -5,10 +5,19 @@ const PRODUCT_ID_IN_TEXT = /(?:RJ|VJ)[0-9]{6,8}/gi
 const EMBEDDED_DLSITE_URL = /https?:\/\/[^\s<>"')\]]+/gi
 const EMBEDDED_DLSITE_REF = /dlsite:(?:RJ|VJ)[0-9]{6,8}/gi
 
+// 标为“官网”的链接：参与 DLsite 商品号识别，并在有分销短链时被替换。
+// 比较前会转小写，这里只写小写形式
 const OFFICIAL_LABELS = new Set([
   '官网',
+  '官方',
   '官方网站',
   '官方站点',
+  '官方网页',
+  '官方主页',
+  '游戏官网',
+  '公式サイト',
+  '公式ホームページ',
+  'official',
   'official website',
   'official site'
 ])
@@ -52,7 +61,9 @@ export function canonicalProductId(
   return id.toUpperCase()
 }
 
-export function isAffiliateShortUrl(raw: string | null | undefined): raw is string {
+export function isAffiliateShortUrl(
+  raw: string | null | undefined
+): raw is string {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 1024) {
     return false
   }
@@ -112,10 +123,15 @@ export function normalizeDlsiteProductId(
   if (typeof raw !== 'string') return null
   const text = raw.trim()
   if (!text) return null
-  return canonicalProductId(text) ?? idFromDlsiteRef(text) ?? idFromDlsiteUrl(text)
+  return (
+    canonicalProductId(text) ?? idFromDlsiteRef(text) ?? idFromDlsiteUrl(text)
+  )
 }
 
-export function dlsiteWorkHref(productId: string, quoteUrl?: string | null): string {
+export function dlsiteWorkHref(
+  productId: string,
+  quoteUrl?: string | null
+): string {
   if (quoteUrl) {
     const fromQuote = idFromDlsiteUrl(quoteUrl)
     if (fromQuote === productId) {
@@ -179,7 +195,11 @@ export function collectOfficialHrefs(input: {
   let match: RegExpExecArray | null = kunLinkPattern.exec(markdown)
   while (match) {
     const attrs = parseKunLinkAttrs(match[1])
-    if (attrs && isOfficialLabel(attrs.text ?? '') && isHttpHref(attrs.href ?? '')) {
+    if (
+      attrs &&
+      isOfficialLabel(attrs.text ?? '') &&
+      isHttpHref(attrs.href ?? '')
+    ) {
       pushHref(hrefs, attrs.href.trim())
     }
     match = kunLinkPattern.exec(markdown)
@@ -196,6 +216,26 @@ export function collectOfficialHrefs(input: {
   return hrefs
 }
 
+/**
+ * “支持正版”按钮在没有 DL 分销短链时的跳转目标。
+ *
+ * 1. 优先取标为官网的链接（见 OFFICIAL_LABELS），保持原有语义；
+ * 2. 没有时取“相关链接”中第一个 http(s) 链接。发布者手填的链接名称并不固定
+ *    （如“Steam”“官方 X 账号”），只要给了外部链接，按钮就不应置灰。
+ *
+ * 只认绝对 http(s) 地址；都没有时返回 null，按钮保持禁用。
+ */
+export function pickOfficialSiteHref(input: {
+  markdown?: string | null
+  links?: Array<{ label: string; href: string }>
+}): string | null {
+  const official = collectOfficialHrefs(input)[0]
+  if (official) return official
+
+  const firstLink = (input.links ?? []).find((link) => isHttpHref(link.href))
+  return firstLink ? firstLink.href.trim() : null
+}
+
 export function officialProductId(
   hrefs: Array<string | null | undefined> | undefined
 ): string | null {
@@ -204,9 +244,7 @@ export function officialProductId(
   for (const href of hrefs) {
     if (typeof href !== 'string' || !href.trim()) continue
     const text = href.trim()
-    const id =
-      normalizeDlsiteProductId(text) ??
-      idFromEmbedded(text)
+    const id = normalizeDlsiteProductId(text) ?? idFromEmbedded(text)
     if (!id || ids.includes(id)) continue
     ids.push(id)
   }
@@ -300,11 +338,13 @@ export function rankStoreProducts(
     if (byTier !== 0) return byTier
     const byLang = (langs.get(a) ?? 9) - (langs.get(b) ?? 9)
     if (byLang !== 0) return byLang
-    const byState = stateRank(quotes.get(a)?.state) - stateRank(quotes.get(b)?.state)
+    const byState =
+      stateRank(quotes.get(a)?.state) - stateRank(quotes.get(b)?.state)
     if (byState !== 0) return byState
     const byPrefix = prefixRank(a) - prefixRank(b)
     if (byPrefix !== 0) return byPrefix
-    const byDiscount = (quotes.get(b)?.discount ?? 0) - (quotes.get(a)?.discount ?? 0)
+    const byDiscount =
+      (quotes.get(b)?.discount ?? 0) - (quotes.get(a)?.discount ?? 0)
     if (byDiscount !== 0) return byDiscount
     return compareProductId(a, b)
   })

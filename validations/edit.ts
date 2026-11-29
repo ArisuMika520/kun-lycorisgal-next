@@ -1,16 +1,10 @@
 import { z } from 'zod'
 
-const booleanFormField = z
-  .union([z.boolean(), z.enum(['true', 'false'])])
-  .optional()
-  .transform((value) => value === true || value === 'true')
-
 export const patchCreateSchema = z.object({
   banner: z.any(),
   name: z.string().trim().min(1, { message: '游戏名称是必填项' }),
   vndbId: z.string().trim().max(200),
   dlsiteId: z.string().trim().max(20).optional().or(z.literal('')),
-  forceOverwrite: booleanFormField,
   introduction: z
     .string()
     .trim()
@@ -59,7 +53,9 @@ export const patchUpdateSchema = z.object({
 })
 
 export const duplicateSchema = z.object({
-  vndbId: z.string().trim().min(1).max(200)
+  vndbId: z.string().trim().min(1).max(200),
+  // 编辑页查重时排除当前条目自身
+  excludeId: z.coerce.number().int().min(1).max(9999999).optional()
 })
 
 export const imageSchema = z.object({

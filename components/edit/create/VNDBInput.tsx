@@ -4,14 +4,11 @@ import { useState } from 'react'
 import { Button, Input, Link } from '@heroui/react'
 import { useCreatePatchStore } from '~/store/editStore'
 import toast from 'react-hot-toast'
-import {
-  getKunFetchErrorMessage,
-  kunFetchGet,
-  kunFetchPost
-} from '~/utils/kunFetch'
+import { getKunFetchErrorMessage, kunFetchPost } from '~/utils/kunFetch'
 import { parseVndbWorkId } from '~/utils/vndbId'
 import localforage from 'localforage'
 import { v4 as uuidv4 } from 'uuid'
+import { VndbDuplicateNotice } from '../components/VndbDuplicateNotice'
 
 interface Props {
   errors: string | undefined
@@ -53,21 +50,10 @@ export const VNDBInput = ({ errors, onFetched }: Props) => {
     }
 
     setLoading(true)
-    const toastId = toast.loading('正在检查是否重复...')
+    // VNDB ID 允许重复，同 ID 条目由输入框下方的 VndbDuplicateNotice 提醒，这里不再拦截
+    const toastId = toast.loading('正在从 NextMoe 获取游戏数据...')
 
     try {
-      const duplicate = await kunFetchGet<KunResponse<{}>>(
-        '/api/edit/duplicate',
-        {
-          vndbId: parsed.id
-        }
-      )
-      if (typeof duplicate === 'string') {
-        toast.error('游戏重复, 该游戏已经有人发布过了', { id: toastId })
-        return
-      }
-
-      toast.loading('正在从 NextMoe 获取游戏数据...', { id: toastId })
       const meta = await kunFetchPost<SpiderFetchMeta>('/api/spider', {
         vndbId: parsed.id
       })
@@ -202,6 +188,7 @@ export const VNDBInput = ({ errors, onFetched }: Props) => {
         isInvalid={!!errors}
         errorMessage={errors}
       />
+      <VndbDuplicateNotice vndbId={data.vndbId} />
       <p className="text-sm ">
         提示: VNDB ID 需要 VNDB 官网 (vndb.org)
         获取，当进入对应游戏的页面，游戏页面的 URL (形如

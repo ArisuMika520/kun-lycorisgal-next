@@ -4,6 +4,7 @@ import { Button, Input } from '@heroui/react'
 import { useRewritePatchStore } from '~/store/rewriteStore'
 import toast from 'react-hot-toast'
 import { parseVndbWorkId } from '~/utils/vndbId'
+import { VndbDuplicateNotice } from '../components/VndbDuplicateNotice'
 
 interface Props {
   vndbId: string
@@ -61,7 +62,6 @@ export const VNDBInput = ({ vndbId, setVNDBId, errors }: Props) => {
     } catch {
       toast.error('获取失败')
     }
-
   }
 
   return (
@@ -76,6 +76,7 @@ export const VNDBInput = ({ vndbId, setVNDBId, errors }: Props) => {
         isInvalid={!!errors}
         errorMessage={errors}
       />
+      <VndbDuplicateNotice vndbId={vndbId} excludePatchId={data.id} />
       <p className="text-sm ">
         提示: VNDB ID 需要 VNDB 官网 (vndb.org)
         获取，当进入对应游戏的页面，游戏页面的 URL (形如

@@ -31,10 +31,10 @@ import { kunFetchDelete } from '~/utils/kunFetch'
 import toast from 'react-hot-toast'
 import { PATCH_DETAIL_TAB_CHANGE_EVENT } from './events'
 import {
-  collectOfficialHrefs,
   canonicalProductId,
   dlsiteWorkHref,
-  isAffiliateShortUrl
+  isAffiliateShortUrl,
+  pickOfficialSiteHref
 } from '~/lib/nextmoe/affiliateUrl'
 import type { PatchDetailData } from './types'
 import styles from './patch-detail.module.css'
@@ -82,7 +82,6 @@ const formatPublishedDate = (value?: string | null) => {
   return parsed.format('YYYY年M月D日')
 }
 
-
 const toOfficialHref = (href: string) =>
   `/redirect?url=${encodeURIComponent(href)}`
 
@@ -109,11 +108,11 @@ export const PatchDetailRail = ({ data }: Props) => {
   const coverSrc = getImageProxySrc(patch.banner)
   const purchaseUrl = data.officialPurchase?.purchaseUrl
   const affiliateHref = isAffiliateShortUrl(purchaseUrl) ? purchaseUrl : null
-  const siteHref =
-    collectOfficialHrefs({
-      markdown: patch.introduction,
-      links: data.relatedLinks
-    })[0] ?? null
+  // 没有分销短链时，回退到官网链接，再回退到发布者给的第一个相关链接
+  const siteHref = pickOfficialSiteHref({
+    markdown: patch.introduction,
+    links: data.relatedLinks
+  })
   const officialUrl = affiliateHref
     ? affiliateHref
     : siteHref
@@ -309,7 +308,9 @@ export const PatchDetailRail = ({ data }: Props) => {
         <div className={styles.sectionStack}>
           <h2 className={styles.displaySm}>详情</h2>
           <dl className={styles.details}>
-            <DetailRow label="已发布">{formatPublishedDate(patch.created)}</DetailRow>
+            <DetailRow label="已发布">
+              {formatPublishedDate(patch.created)}
+            </DetailRow>
             <DetailRow label="发售时间">
               {formatReleasedDate(intro.released)}
             </DetailRow>
@@ -362,17 +363,19 @@ export const PatchDetailRail = ({ data }: Props) => {
                 </KunExternalLink>
               </DetailRow>
             )}
-            {(data.dlsiteId || data.officialPurchase) && dlsiteLabel && dlsiteHref && (
-              <DetailRow label="DLsite">
-                <KunExternalLink
-                  link={dlsiteHref}
-                  showAnchorIcon={false}
-                  className={styles.detailLink}
-                >
-                  {dlsiteLabel}
-                </KunExternalLink>
-              </DetailRow>
-            )}
+            {(data.dlsiteId || data.officialPurchase) &&
+              dlsiteLabel &&
+              dlsiteHref && (
+                <DetailRow label="DLsite">
+                  <KunExternalLink
+                    link={dlsiteHref}
+                    showAnchorIcon={false}
+                    className={styles.detailLink}
+                  >
+                    {dlsiteLabel}
+                  </KunExternalLink>
+                </DetailRow>
+              )}
             <DetailRow label="唯一 ID">{patch.uniqueId}</DetailRow>
           </dl>
         </div>

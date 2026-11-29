@@ -71,7 +71,9 @@ pnpm build
 - 现状：`pnpm typecheck` 可通过；`pnpm lint` 在存量代码上有大量 `prettier/prettier`、
   `sort-imports` 报错，整体不通过。修改代码时用 `pnpm lint --file <path>` 检查改动文件，
   不要顺手全仓格式化。
-- 单元测试使用 `node:test`，通过 `tsx` 运行（见 [identify.md](./identify.md#测试)）。
+- 单元测试使用 `node:test`，通过 `tsx` 运行：`pnpm exec tsx --test tests/*/*.test.ts`。
+  按子系统分目录：`tests/identify/`（见 [identify.md](./identify.md#测试)）、
+  `tests/nextmoe/`（官网链接识别与“支持正版”目标）、`tests/edit/`（相关链接生成）。
 
 ## 辅助脚本与目录
 

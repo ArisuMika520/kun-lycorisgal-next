@@ -48,14 +48,29 @@ OAuth 登录虽然也属于 NextMoe（`account.nextmoe.com`），但是独立体
 
 1. 没有可用密钥或处于熔断期 → 返回 `null`（页面保持原官网链接）。
 2. 条目有 `dlsite_id` → 直接用这个商品号铸造。
-3. 简介里标为“官网”的链接（`官网`、`官方网站`、`official site` 等标签）本身是
-   DLsite 商品页 → 用其中的商品号（`RJ`/`VJ` + 6～8 位数字）。
+3. 简介里标为“官网”的链接（`官网`、`官方`、`官方网站`、`公式サイト`、`official`、
+   `official site` 等标签，完整列表见 `affiliateUrl.ts` 的 `OFFICIAL_LABELS`，
+   不区分大小写、需完全匹配）本身是 DLsite 商品页 → 用其中的商品号
+   （`RJ`/`VJ` + 6～8 位数字）。
 4. 有 VNDB ID → 目录反查该作品的 DLsite 候选商品；多个候选时结合发行语言
    （简体中文优先，其次中文、繁中、日文）和报价状态排序后铸造。
 5. 都没有 → `null`。
 
 铸造调用 `/v2/store/purchase-links/<productId>`，成功得到 `s.imoe.uk` 短链。
 `data.ts` 再用 `rewriteOfficialHrefs` 把简介 HTML 与侧栏里所有“官网”链接替换为短链。
+
+### “支持正版”按钮
+
+`PatchDetailRail` 按以下顺序选目标，前一项没有时才看下一项：
+
+1. 分销短链（`s.imoe.uk`），直接跳转；
+2. 标为官网的链接（`collectOfficialHrefs` 的第一个，含简介正文里的 Markdown 链接）；
+3. 「相关链接」小节里第一个 http(s) 链接，不看标签。发布者手填的链接名称不固定，
+   只要给了外部链接，即使无法分销，按钮也不应置灰。
+
+第 2、3 项由 `pickOfficialSiteHref` 计算，经 `/redirect?url=` 走外链跳转确认。
+都没有时按钮禁用（“暂无官网链接”）。第 3 项只影响按钮，不参与商品号识别，
+也不会被分销短链替换。
 
 ### 降级与缓存
 

@@ -20,12 +20,12 @@
    `store/editStore.ts`（CG 文件经 `persistGameCG.ts` 存 IndexedDB/localforage）。
 2. 填写 VNDB ID 时，`VNDBInput.tsx` 调 `POST /api/spider` 从 NextMoe 拉取元数据
    （名称、别名、简介、CG、标签、开发商、相关链接）自动填表，见
-   [nextmoe.md](./nextmoe.md#元数据导入)。VNDB ID **选填**；填写时先调
-   `GET /api/edit/duplicate` 查重。
+   [nextmoe.md](./nextmoe.md#元数据导入)。VNDB ID **选填且允许重复**（同一作品可以有
+   多个条目），重复只提醒、不拦截，见下文 [VNDB ID 重复提醒](#vndb-id-重复提醒)。
 3. `POST /api/edit` 以 `multipart/form-data` 提交，`patchCreateSchema`
    （`validations/edit.ts`）校验，别名、标签以 JSON 字符串传输，各最多 100 个。
 4. `app/api/edit/create.ts` 在一个 60 秒超时的事务里：
-   - 生成 8 位十六进制 `unique_id`；规范化并查重 `vndb_id`；
+   - 生成 8 位十六进制 `unique_id`；规范化 `vndb_id`（只校验格式，不查重）；
    - 写 `patch`，上传封面（sharp → AVIF，见 `_upload.ts`）；
    - CG：外链图经 `_rehostImages.ts` 下载并转存到自有图床（已在图床上的地址原样保留），
      上传的文件直接转存；
@@ -34,8 +34,20 @@
 5. 事务外处理标签、会社（`batchTag.ts`、`batchCompany.ts`，不存在则创建并维护计数），
    `content_limit === 'sfw'` 时向 IndexNow 提交新地址。
 
-编辑走 `app/api/edit/update.ts`，规则与创建一致。外部 ID 的规范化和重复报错文案在
-`app/api/edit/_externalIds.ts`。
+编辑走 `app/api/edit/update.ts`，规则与创建一致。外部 ID 的规范化和 `unique_id`
+冲突报错文案在 `app/api/edit/_externalIds.ts`。
+
+### VNDB ID 重复提醒
+
+`vndb_id` 在数据库和应用层都不唯一，创建、编辑都不会因重复被拒绝。提醒全部在前端：
+
+| 位置 | 行为 |
+| --- | --- |
+| `GET /api/edit/duplicate?vndbId=&excludeId=` | 仅管理员（`role >= 3`）。返回 `{ vndbId, patches }`，按创建时间列出最多 20 个同 ID 条目；`excludeId` 用于编辑页排除当前条目 |
+| `components/edit/components/VndbDuplicateNotice.tsx` | 创建页、编辑页的 VNDB 输入框下方，输入停顿 500ms 后自动查询并列出同 ID 条目；查询失败静默不显示 |
+| `components/edit/create/PublishButton.tsx` | 点击提交时再查一次，有同 ID 条目则弹窗列出，发布者选择“仍然发布”才提交；查询失败只 toast 提示并继续发布 |
+
+“获取并填入”（NextMoe 导入）不再因为 ID 重复而中止。
 
 ## 简介的约定小节
 
@@ -55,6 +67,10 @@
   链接进入侧栏，剩余正文单独渲染。只要有一个小节能解析出内容，就启用结构化布局；
   否则整段按原简介渲染。
 - 链接只接受站内相对路径和 `http(s)`，其他协议丢弃。
+- 「相关链接」小节由 `app/api/edit/_gameLinks.ts` 的 `buildGameLinkSection` 生成：
+  丢弃空链接和非 http(s) 链接；没写协议的地址（如 `www.example.com`）补 `https://`；
+  名称为空时用“链接”；去掉名称里的 `"{}`、把地址里的 `"` `}` 转成百分号编码，
+  避免截断指令属性。已有数据不回写，旧条目里没写协议的链接仍会被当作相对路径。
 - 修改这两个小节的生成格式时，必须同步修改 `data.ts` 的解析逻辑，并兼容已有数据。
 
 ## 详情页
@@ -74,6 +90,9 @@ prisma 取 dlsite_id     ─┘
 
 - 展示组件：`PatchDetailPage.tsx` 组装头图、媒体轮播（`PatchDetailMediaCarousel`）、
   侧栏（`PatchDetailRail`，含“支持正版”按钮）、正文 Tabs（`PatchDetailTabs`）。
+- “支持正版”按钮的目标依次为：DL 分销短链 → 标为官网的链接 → 「相关链接」里第一个
+  http(s) 链接（`pickOfficialSiteHref`，见
+  [nextmoe.md](./nextmoe.md#支持正版按钮)）。都没有时按钮置灰。
   样式集中在 `patch-detail.module.css`，背景统一使用深色主题的
   `--heroui-background`，不使用图片、模糊或渐变背景。
 - `app/(main)/[id]` 是根级动态段。Next.js 会优先匹配静态路由，所以新增一级路由本身

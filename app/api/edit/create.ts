@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '~/prisma/index'
 import { uploadPatchBanner, uploadPatchImages } from './_upload'
 import { rehostPatchImages } from './_rehostImages'
+import { buildGameLinkSection } from './_gameLinks'
 import { patchCreateSchema } from '~/validations/edit'
 import { handleBatchPatchTags } from './batchTag'
 import { handleBatchPatchCompanies } from './batchCompany'
@@ -43,6 +44,8 @@ export const createGalgame = async (
       contentLimit
     } = input
 
+    // VNDB ID 允许重复：同 ID 的已有条目只在前端提醒发布者（GET /api/edit/duplicate），
+    // 这里只做格式校验与规范化
     const trimmedVndbId = vndbId.trim()
     let normalizedVndbId: string | null = null
     if (trimmedVndbId) {
@@ -51,16 +54,6 @@ export const createGalgame = async (
         return parsedVndbId.message
       }
       normalizedVndbId = parsedVndbId.id
-
-      const existingVndbPatch = await prisma.patch.findFirst({
-        where: {
-          vndb_id: { equals: normalizedVndbId, mode: 'insensitive' }
-        },
-        select: { name: true, unique_id: true }
-      })
-      if (existingVndbPatch) {
-        return `VNDB ID 与游戏「${existingVndbPatch.name}」（/${existingVndbPatch.unique_id}）重复`
-      }
     }
     const normalizedDlsiteId = normalizePatchExternalId(dlsiteId)
 
@@ -148,25 +141,7 @@ export const createGalgame = async (
           finalIntro += `\n\n## 游戏截图\n${cgMd}`
         }
 
-        if (input.gameLinks) {
-          try {
-            const links = JSON.parse(input.gameLinks) as {
-              name: string
-              link: string
-            }[]
-            if (Array.isArray(links) && links.length > 0) {
-              const linkMd = links
-                .map(
-                  (l) =>
-                    `::kun-link{text="${l.name || '链接'}" href="${l.link}"}`
-                )
-                .join('\n\n')
-              finalIntro += `\n\n## 相关链接\n\n${linkMd}`
-            }
-          } catch (e) {
-            console.error('Error parsing gameLinks', e)
-          }
-        }
+        finalIntro += buildGameLinkSection(input.gameLinks)
 
         if (input.developers) {
           try {
