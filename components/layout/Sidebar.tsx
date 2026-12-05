@@ -49,17 +49,6 @@ const navSections = [
         }
       },
       {
-        name: '⚡️翻墙Vpn推荐',
-        description: '翻墙Vpn推荐，加速下载！',
-        href: 'https://tmsretv.top/#/register?code=pJKmw5MH',
-        icon: HeartIcon,
-        popover: {
-          title: 'VPN',
-          description: '⚡️翻墙Vpn推荐',
-          image: 'https://r2.sakinori.top/litpupu%20VPN/2026-09-10%2015.00.41.jpg'
-        }
-      },
-      {
         name: '木瓜玩',
         description: '精品成人手遊聚合平台',
         href: 'https://t.zenaruk.com/?pid=98',

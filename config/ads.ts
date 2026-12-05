@@ -16,11 +16,11 @@ export const kunHomeAds: KunAdBanner[] = [
     link: 'https://afengyue.video?ref_id=88f10d5a-aa3a-47a1-b850-94927bf7ba2f'
   },
   {
-    id: 'ad2', // 千速喵VPN
+    id: 'ad2', // NULL
     title: '',
     description: '',
-    image: 'https://r2.sakinori.top/litpupu%20VPN/2026-09-10%2015.00.41.jpg',
-    link: 'https://tmsretv.top/#/register?code=pJKmw5MH'
+    image: 'https://r2.sakinori.top/1200x200.png',
+    link: '#'
   }
 ]
 
@@ -53,11 +53,11 @@ export const kunGameDetailAds: KunAdBanner[] = [
     link: 'https://afengyue.video?ref_id=88f10d5a-aa3a-47a1-b850-94927bf7ba2f'
   },
   {
-    id: 'redirect-ad3', // 千速喵VPN
+    id: 'redirect-ad3', // NULL
     title: '',
     description: '',
-    image: 'https://r2.sakinori.top/litpupu%20VPN/2026-09-10%2015.00.41.jpg',
-    link: 'https://tmsretv.top/#/register?code=pJKmw5MH'
+    image: 'https://r2.sakinori.top/1200x200.png',
+    link: '#'
   },
   {
     id: 'redirect-ad4', // 木瓜玩
@@ -84,13 +84,6 @@ export const kunRedirectAds: KunAdBanner[] = [
     image:
       'https://r2.sakinori.top/%E9%A3%8E%E6%9C%88AI/1200x200GIF-ezgif.com-resize.gif',
     link: 'https://afengyue.video?ref_id=88f10d5a-aa3a-47a1-b850-94927bf7ba2f'
-  },
-  {
-    id: 'redirect-ad3', // 千速喵VPN
-    title: '',
-    description: '',
-    image: 'https://r2.sakinori.top/litpupu%20VPN/2026-09-10%2015.00.41.jpg',
-    link: 'https://tmsretv.top/#/register?code=pJKmw5MH'
   },
   {
     id: 'redirect-ad2', // 木瓜玩

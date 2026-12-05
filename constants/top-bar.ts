@@ -51,11 +51,6 @@ export const kunMobileNavItem: KunNavItem[] = [
     rel: 'nofollow'
   },
   {
-    name: '⚡️翻墙Vpn推荐',
-    href: 'https://tmsretv.top/#/register?code=pJKmw5MH',
-    rel: 'nofollow'
-  },
-  {
     name: '木瓜玩-精品成人手遊聚合平台',
     href: 'https://t.zenaruk.com/?pid=98',
     rel: 'nofollow'
